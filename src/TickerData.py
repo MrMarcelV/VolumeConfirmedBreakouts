@@ -10,7 +10,7 @@ import time
 import csv
 
 logging.basicConfig(level=logging.INFO)
-load_dotenv()
+load_dotenv(r"C:\Users\mrmar\Secrets\.env")
 
 #get excel path and open workbook
 root=Path(__file__).parent.parent # two levels above
