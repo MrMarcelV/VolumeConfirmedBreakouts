@@ -10,18 +10,19 @@ def StockReader(path):
 def StockSlicer(StockData,index):
     """Function that takes price history and extracts 56 days from some starting index"""
     window=StockData.iloc[index:index+56]
-    Prices=window["close"].to_numpy()
+    ClosingPrices=window["close"].to_numpy()
     Dates=window["date"]
     Volumes=window["volume"].to_numpy()
-    if len(Prices) < 56:
+    OpeningPrices=window["open"].to_numpy()
+    if len(ClosingPrices) < 56:
         return 0
     else:
-        return Prices,Dates,Volumes
+        return ClosingPrices,Dates,Volumes,OpeningPrices
     
     
 if __name__ == "__main__":
     root= Path(__file__).parent.parent
-    FilePath=root/"data"/"raw"/"2007_2009"/"MCHP.CSV"
+    FilePath=root/"data"/"raw"/"2012-2014"/"MCHP.CSV"
 
     CompleteHistory=StockReader(FilePath)
     #get total number of rows
@@ -31,19 +32,22 @@ if __name__ == "__main__":
     upper=[]
     lower=[]
     value=[]
-    closes=[]
+    ClosingPrices=[]
+    OpeningPrices=[]
     breakout=[]
+    Exit=[]
     features=[]
     nan4=[np.nan]*4
     for index in range(0,n-55):
-        CPs,Date,Vols = StockSlicer(CompleteHistory,index)
+        CPs,Date,Vols,OPs = StockSlicer(CompleteHistory,index)
         Stock=pm.Poly(window=56,Prices=CPs,Volumes=Vols)
         Stock.FourthFit()
         Up,Low,Val=Stock.Bands()
         upper.append(Up)
         lower.append(Low)
         value.append(Val)
-        closes.append(CPs[-1])
+        ClosingPrices.append(CPs[-1])
+        OpeningPrices.append(OPs[-1])
         
         if (CPs[-1] > upper[-1]) and CPs[-2]<=upper[-2] and len(upper)>0:
             Mag,Angle=Stock.MagnitudeAndAngle()
@@ -52,8 +56,13 @@ if __name__ == "__main__":
         else:
             features.append(nan4)
             breakout.append(False)
+
+        if (CPs[-1] <= lower[-1]) and CPs[-2]>lower[-2] and len(lower)>0:
+            Exit.append(True)
+        else:
+            Exit.append(False)
             
 
-    Stock.HistoryVisualizer(CompleteHistory,closes,lower,upper,value,breakout,features)
+    Stock.HistoryVisualizer(CompleteHistory,ClosingPrices,lower,upper,value,breakout,features,Exit)
 
     #Stock.Visualizer(Dates,"MCHP")

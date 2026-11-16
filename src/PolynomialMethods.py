@@ -65,9 +65,6 @@ class Poly:
         NP=self.NormalizedPriceMovement()
         return np.sqrt(NV**2+NP**2),np.arctan(NP/NV)
 
-  
-    def PurchaseSignal_BO(self):
-        """Method that determines when to buy a stock based solely off of  and records price and time"""
     
 
     def TestFit (self):
@@ -88,7 +85,7 @@ class Poly:
         ax.legend()
         plt.show()
 
-    def HistoryVisualizer(self,History,Closes,Lowers,Uppers,Ends,Breakout,Features):
+    def HistoryVisualizer(self,History,Closes,Lowers,Uppers,Ends,Breakout,Features,Exits):
         """Method that takes three arrays one of closign prices, lower band values and upper band values
         and plots the history of the stratgey"""
 
@@ -98,9 +95,10 @@ class Poly:
         Ends   = np.asarray(Ends,   dtype=float)
         Breakout = np.asarray(Breakout,dtype=bool)
         Features = np.asarray(Features,dtype=float)
+        Exits = np.asarray(Exits,dtype=bool)
 
         dates = History["date"].to_numpy()[55:]
-        lo, hi = 1, 350
+        lo, hi = 0, 600
 
         fig, ax = plt.subplots(figsize=(12, 5))
         ax.plot(dates[lo:hi], Closes[lo:hi], color="black", label="close")
@@ -110,6 +108,10 @@ class Poly:
         hits = np.where(Breakout[lo:hi])[0] + lo          # real breakout (cross) days in the slice
         pts, = ax.plot(dates[hits], Closes[hits], "^", color="green", markersize=10,
                     picker=True, pickradius=8, label="breakout")
+
+        ExitPts = np.where(Exits[lo:hi])[0]+lo #points where price closes under or equal to lower band
+        Ept, =ax.plot(dates[ExitPts], Closes[ExitPts], "^", color="orange", markersize=10,
+                     label="Exit Point")
 
         note = ax.annotate("", xy=(0, 0), xytext=(15, 15), textcoords="offset points",
                         bbox=dict(boxstyle="round", fc="white"),
