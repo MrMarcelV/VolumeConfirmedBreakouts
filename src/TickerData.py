@@ -21,7 +21,7 @@ tickerList=NasdaqTickers["Symbol"].dropna().astype(str).str.strip().to_list()
 #open connection with schwab
 client =schwabdev.Client(os.getenv("app_key"),os.getenv("app_secret"),os.getenv("callback"))
 #make csv file for tickers with no data
-failpath= root/"data"/"raw"/"2020-2022"/"failed.csv"
+failpath= root/"data"/"raw"/"2024-2026"/"failed.csv"
 with open(failpath,"a",newline="") as f:
     writer =csv.writer(f)
     #iterate over ticker list, start from where it failed prior
@@ -29,8 +29,8 @@ with open(failpath,"a",newline="") as f:
         response=client.price_history(symbol=t,
                                     periodType="year",
                                     frequencyType="daily",
-                                    startDate=datetime(2020,1,1),
-                                    endDate=datetime(2022,12,31))
+                                    startDate=datetime(2024,11,16),
+                                    endDate=datetime(2026,11,16))
         if response.ok:
             data = response.json()
             candles=data["candles"]
@@ -45,7 +45,7 @@ with open(failpath,"a",newline="") as f:
             #convert datetime to readable human format
             df["date"]=pd.to_datetime(df["datetime"],unit="ms").dt.date
             #export data to csv per ticker
-            df.to_csv(root/"data"/"raw"/"2020-2022"/t,index=False)
+            df.to_csv(root/"data"/"raw"/"2024-2026"/t,index=False)
             #print index incase script fails to not have to start over
             print(f"{indx}, {t}")
 

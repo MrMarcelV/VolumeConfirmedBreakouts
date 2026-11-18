@@ -1,6 +1,7 @@
 import pandas as pd
 import PolynomialMethods as pm
 import numpy as np
+import trainer as Coach
 from pathlib import Path
 
 def StockReader(path):
@@ -18,15 +19,24 @@ def StockSlicer(StockData,index):
         return 0
     else:
         return ClosingPrices,Dates,Volumes,OpeningPrices
-    
+
+def GetHistory(root,TargetFolder,TickerFile):
+    FilePath=root/"data"/"raw"/TargetFolder/TickerFile
+    CompleteHistory = StockReader(FilePath)
+    n=CompleteHistory.shape[0]
+    return CompleteHistory,n
     
 if __name__ == "__main__":
     root= Path(__file__).parent.parent
+    Folder
+    Files=sorted()
+
     FilePath=root/"data"/"raw"/"2012-2014"/"MCHP.CSV"
 
     CompleteHistory=StockReader(FilePath)
     #get total number of rows
     n=CompleteHistory.shape[0]
+
 
     #loop through data and calcualte strategy values
     upper=[]
@@ -38,6 +48,7 @@ if __name__ == "__main__":
     Exit=[]
     features=[]
     nan4=[np.nan]*4
+    Model=Coach.BreakoutTrainer() 
     for index in range(0,n-55):
         CPs,Date,Vols,OPs = StockSlicer(CompleteHistory,index)
         Stock=pm.Poly(window=56,Prices=CPs,Volumes=Vols)
@@ -61,7 +72,12 @@ if __name__ == "__main__":
             Exit.append(True)
         else:
             Exit.append(False)
-            
+    Model.Breakouts.append(breakout)
+    Model.FeatureArray.append(features)
+    Model.LabelGenerator(breakout,Exit,OpeningPrices)
+    Model.ArrayBuilder()
+    Model.CheckSize()
+           
 
     Stock.HistoryVisualizer(CompleteHistory,ClosingPrices,lower,upper,value,breakout,features,Exit)
 

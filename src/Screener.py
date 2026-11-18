@@ -35,11 +35,11 @@ def screener(folder):
     return pd.DataFrame(passed_tickers,columns=["ticker","med_dv"])
 
 #process data sets and merge to keep shared tickers
-set1=screener(root/"data"/"raw"/"2007_2009")
-set2=screener(root/"data"/"raw"/"2012-2014")
+set1=screener(root/"data"/"raw"/"2020-2022")
+set2=screener(root/"data"/"raw"/"2024-2026")
 combinedSet=set1.merge(set2[["ticker"]],on='ticker')
 
 #get random sample with fixed seed
 trainingSample=combinedSet.sample(n=100,random_state=38)
 
-trainingSample.to_csv(root/"data"/"ScreenedTickers.csv",index=False)
+trainingSample.to_csv(root/"data"/"ScreenedTickersTest.csv",index=False)

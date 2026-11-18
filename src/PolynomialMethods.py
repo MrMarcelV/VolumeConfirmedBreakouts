@@ -98,7 +98,7 @@ class Poly:
         Exits = np.asarray(Exits,dtype=bool)
 
         dates = History["date"].to_numpy()[55:]
-        lo, hi = 0, 600
+        lo, hi = 0, 700
 
         fig, ax = plt.subplots(figsize=(12, 5))
         ax.plot(dates[lo:hi], Closes[lo:hi], color="black", label="close")
