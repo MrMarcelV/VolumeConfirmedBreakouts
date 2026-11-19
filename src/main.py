@@ -83,59 +83,18 @@ def DataAggregator(
     
 if __name__ == "__main__":
     root= Path(__file__).parent.parent
-    ScreenedTickers = pd.read_csv(root/"data"/"ScreenedTickersTrain.csv",usecols=["ticker"])
-    Model=Coach.BreakoutTrainer() 
-    TestCount = 0
-    for ticker in ScreenedTickers["ticker"]:
-        CompleteHistory,n=GetHistory(root,"2007_2009",ticker+".csv")
-        #loop through data and calcualte strategy values
-        upper=[]
-        lower=[]
-        value=[]
-        ClosingPrices=CompleteHistory["close"].to_numpy()
-        OpeningPrices=CompleteHistory["open"].to_numpy()
-        Volumes=CompleteHistory["volume"].to_numpy()
-        breakout=[]
-        Exit=[]
-        features=[]
-        nan4=[np.nan]*4
-        #print(f"{ticker}")
-        for index in range(0,n-55):
-            CPs=ClosingPrices[index:index+56]
-            Vols=Volumes[index:index+56]
-            OPs = OpeningPrices[index:index+56]
-            Stock=pm.Poly(window=56,Prices=CPs,Volumes=Vols)
-            Stock.FourthFit()
-            Up,Low,Val=Stock.Bands()
-            upper.append(Up)
-            lower.append(Low)
-            value.append(Val)
+    ScreenedTickers = root/"data"/"ScreenedTickersTrain.csv"
+    DataPath1 = root/"data"/"raw"/"2007_2009"
+    DataPath2 = root/"data"/"raw"/"2012-2014" 
+    Model=Coach.BreakoutTrainer()
+    DataAggregator(Model,DataPath1,ScreenedTickers)
+    DataAggregator(Model,DataPath2,ScreenedTickers)
 
-            #make sure at least two days are processed
-            if len(upper)>1 and (CPs[-1] > upper[-1]) and CPs[-2]<=upper[-2]:
-                Mag,Angle=Stock.MagnitudeAndAngle()
-                features.append([CPs[-1],Mag,Angle,Stock.Derivative()])
-                breakout.append(True)
-            else:
-                features.append(nan4)
-                breakout.append(False)
-            #make sure at least two days are processed and there is a preceeding breakout
-            if len(lower)>1 and (CPs[-1] <= lower[-1]) and CPs[-2]>lower[-2] and any(breakout):
-                Exit.append(True)
-            else:
-                Exit.append(False)
-        Model.Breakouts.extend(breakout)
-        Model.FeatureArray.extend(features)
-        Model.LabelGenerator(breakout,Exit,OpeningPrices)
-        """TestCount += 1
-        if TestCount == 10:
-            print(ticker)"""
-        LastTick = ticker
             
             
     Model.ArrayBuilder()
     Model.CheckSize()
            
-    Stock.HistoryVisualizer(CompleteHistory,ClosingPrices[55:],lower,upper,value,breakout,features,Exit,Ticker=f"{LastTick}")
+    #Stock.HistoryVisualizer(CompleteHistory,ClosingPrices[55:],lower,upper,value,breakout,features,Exit,Ticker=f"{LastTick}")
 
     #Stock.Visualizer(Dates,"MCHP")
