@@ -85,7 +85,7 @@ class Poly:
         ax.legend()
         plt.show()
 
-    def HistoryVisualizer(self,History,Closes,Lowers,Uppers,Ends,Breakout,Features,Exits):
+    def HistoryVisualizer(self,History,Closes,Lowers,Uppers,Ends,Breakout,Features,Exits,Ticker):
         """Method that takes three arrays one of closign prices, lower band values and upper band values
         and plots the history of the stratgey"""
 
@@ -134,6 +134,7 @@ class Poly:
 
         fig.canvas.mpl_connect("pick_event", on_pick)
         ax.legend()
+        ax.set_title(f"{Ticker}")
         plt.show()
 
     

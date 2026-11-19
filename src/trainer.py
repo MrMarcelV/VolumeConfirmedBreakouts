@@ -28,7 +28,7 @@ class BreakoutTrainer:
                 SellPrice=OpeningPrices[ExitIndex+1] #get exit price (next days open after closing event)
                 LabelVector[i]=SellPrice > PurchasePrice #+PurchasePrice*(1+cost) factor in some cost for broker fees etc
 
-        self.LabelVector.append(LabelVector)
+        self.LabelVector.extend(LabelVector)
 
     def ArrayBuilder(self):
         """Takes python lists of appended breakouts and labels and changes their dims to be used by the regression system"""
@@ -45,3 +45,6 @@ class BreakoutTrainer:
 
     def CheckSize(self):
         print (f"Feature Array Dims {self.X.shape},Label Vector Dims {self.Y.shape}")
+
+    def regression(self,learningRate,ActivationFunction):
+        pass
