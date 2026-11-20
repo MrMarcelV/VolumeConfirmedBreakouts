@@ -53,6 +53,7 @@ def DataAggregator(
             features=[]
             nan4=[np.nan]*4
             #print(f"{ticker}")
+            LastTick=ticker
             for index in range(0,n-55):
                 CPs=ClosingPrices[index:index+56]
                 Vols=Volumes[index:index+56]
@@ -80,7 +81,7 @@ def DataAggregator(
             Model.Breakouts.extend(breakout)
             Model.FeatureArray.extend(features)
             Model.LabelGenerator(breakout,Exit,OpeningPrices)
-    
+    #Stock.HistoryVisualizer(CompleteHistory,ClosingPrices[55:],lower,upper,value,breakout,features,Exit,Ticker=f"{LastTick}")   
 if __name__ == "__main__":
     root= Path(__file__).parent.parent
     ScreenedTickers = root/"data"/"ScreenedTickersTrain.csv"
@@ -95,6 +96,4 @@ if __name__ == "__main__":
     Model.ArrayBuilder()
     Model.CheckSize()
            
-    #Stock.HistoryVisualizer(CompleteHistory,ClosingPrices[55:],lower,upper,value,breakout,features,Exit,Ticker=f"{LastTick}")
-
     #Stock.Visualizer(Dates,"MCHP")
