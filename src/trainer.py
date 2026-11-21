@@ -46,5 +46,29 @@ class BreakoutTrainer:
     def CheckSize(self):
         print (f"Feature Array Dims {self.X.shape},Label Vector Dims {self.Y.shape}")
 
-    def regression(self,learningRate,ActivationFunction):
+    def LogLoss(self,Probs:np.array,labels:np.array):
+        """Log loss function for determining error between predicted values and label values
+            Args:
+                Probs: Probability values outputed by model
+                labels: label values from training data"""
+        return(labels*np.log(Probs)+(1-labels)*np.log(1-Probs))
+
+    def Derivative(self):
         pass
+
+
+    def regression(self,learningRate,threshold):
+        n,m=self.X.shape
+        Weights=np.zeros(m)
+        Bias=0.0
+        #do while
+        pre_Activation=self.X@Weights+Bias
+        Probabilities = 1 / (1 + np.exp(-pre_Activation))
+        Loss=self.LogLoss(Probs=Probabilities,labels=self.Y)
+        Mean_L=Loss.sum()/n
+
+
+
+        
+
+
