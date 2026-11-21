@@ -46,14 +46,14 @@ class BreakoutTrainer:
     def CheckSize(self):
         print (f"Feature Array Dims {self.X.shape},Label Vector Dims {self.Y.shape}")
 
-    def LogLoss(self,Probs:np.array,labels:np.array):
+    def LogLoss(self,Probs:np.ndarray,labels:np.array):
         """Log loss function for determining error between predicted values and label values
             Args:
                 Probs: Probability values outputed by model
                 labels: label values from training data"""
-        return(labels*np.log(Probs)+(1-labels)*np.log(1-Probs))
+        return(-(labels*np.log(Probs)+(1-labels)*np.log(1-Probs)))
 
-    def Derivative(self):
+    def Gradient(self):
         pass
 
 
