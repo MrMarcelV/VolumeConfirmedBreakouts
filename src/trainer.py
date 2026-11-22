@@ -53,19 +53,40 @@ class BreakoutTrainer:
                 labels: label values from training data"""
         return(-(labels*np.log(Probs)+(1-labels)*np.log(1-Probs)))
 
-    def Gradient(self):
-        pass
+    def Gradient(self,Probs,Labels) -> tuple[np.ndarray,np.ndarray]:
+        """Function that determines gradient of log loss, defined as
+            dL/dp*dp/dz*dz/dw and dL/dp*dp/dz*dz/db where: 
+                dl/dp is derivative of log loss with respect to probability
+                dp/dz is derivative of probability with respect to pre-activated values
+                dz/dw is derivative of pre-activated values with respect to weights
+                dz/db is derivatve of pre-activated values with respect to bias
+                
+                dl/dp=-y/p + (1-y)/(1-p)
+                dp/dz=p(1-p)
+                dz/dw=X
+                dL/dw=X.T@[p-y]
+                dl/dw=[p-y]"""
+        return(self.X.T@(Probs-Labels),Probs-Labels)
 
 
-    def regression(self,learningRate,threshold):
+    def regression(self,learningRate,threshold,epochs):
         n,m=self.X.shape
         Weights=np.zeros(m)
         Bias=0.0
-        #do while
-        pre_Activation=self.X@Weights+Bias
-        Probabilities = 1 / (1 + np.exp(-pre_Activation))
-        Loss=self.LogLoss(Probs=Probabilities,labels=self.Y)
-        Mean_L=Loss.sum()/n
+        PreviousLoss=0.0
+        for i in range (0,epochs):
+            while True:
+                pre_Activation=self.X@Weights+Bias #calculate model values
+                Probabilities = 1 / (1 + np.exp(-pre_Activation)) #convert to probability
+                Loss=self.LogLoss(Probs=Probabilities,labels=self.Y) #calculate loss vector
+                Mean_L=Loss.sum()/n #caclulate average loss
+                if abs(Mean_L-PreviousLoss) < threshold:
+                    break
+                PreviousLoss=Mean_L
+                gradient_w,gradient_b=self.Gradient(Probs=Probabilities,Labels=self.Y) #calculate gradient matrix
+                Weights=Weights-learningRate*gradient_w/n #update weights
+                Bias=Bias-learningRate*gradient_b.mean() #update bias
+
 
 
 
