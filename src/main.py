@@ -1,7 +1,7 @@
 import pandas as pd
 import PolynomialMethods as pm
 import numpy as np
-import trainer as Coach
+import BreakoutModel as BM
 from pathlib import Path
 
 def StockReader(path):
@@ -28,13 +28,13 @@ def GetHistory(DataPath:Path,TickerFile:str):
     return CompleteHistory,n
 
 def DataAggregator(
-        Model:Coach.BreakoutTrainer,
+        Model:BM.BreakoutTrainer,
         DataPath:Path,                  
         TickerList:Path,               
         ):
     """Function that aggregates data into feature array and label vector
     Args:
-         Model: breakout trainer class
+         Model: breakout model class
          DataPath: Path to where ticker history files are held, must be CSV files
          TickerList: Path to csv of which tickers will be used """
     
@@ -80,20 +80,21 @@ def DataAggregator(
                     Exit.append(False)
             Model.Breakouts.extend(breakout)
             Model.FeatureArray.extend(features)
-            Model.LabelGenerator(breakout,Exit,OpeningPrices)
+            Model.LabelGenerator(breakout,Exit,OpeningPrices[55:])
     #Stock.HistoryVisualizer(CompleteHistory,ClosingPrices[55:],lower,upper,value,breakout,features,Exit,Ticker=f"{LastTick}")   
+
+
 if __name__ == "__main__":
     root= Path(__file__).parent.parent
     ScreenedTickers = root/"data"/"ScreenedTickersTrain.csv"
     DataPath1 = root/"data"/"raw"/"2007_2009"
     DataPath2 = root/"data"/"raw"/"2012-2014" 
-    Model=Coach.BreakoutTrainer()
+    Model=BM.BreakoutTrainer()
     DataAggregator(Model,DataPath1,ScreenedTickers)
-    DataAggregator(Model,DataPath2,ScreenedTickers)
-
-            
+    DataAggregator(Model,DataPath2,ScreenedTickers)   
             
     Model.ArrayBuilder()
     Model.CheckSize()
-           
+    Model.regression(learningRate=0.1,threshold=1e-8,epochs=3000)     
+    Model.plot_history()
     #Stock.Visualizer(Dates,"MCHP")
