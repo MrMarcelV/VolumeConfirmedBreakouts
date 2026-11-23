@@ -53,13 +53,13 @@ class Poly:
             return np.nan
         return self.Volumes[-1]/VolMean
 
-    def Derivative(self):
+    def Derivative(self,ClosingPrice):
         """Funciton that calculates analytical derivative of polynomial at the last day
         converts it back to day units (instead of scaled time) and normalized it with refrence to the fitted closing price"""
         Der=[]
         for i in range(0,len(self.R)):
             Der.append(i*self.R[i])
-        return((np.array(Der).sum()*2/(self.Window-1))/self.R.sum()) #derivative vaule* 2/(N-1) [conversion back to day units] /divided by fitted day value
+        return((np.array(Der).sum()*2/(self.Window-1))/ClosingPrice) #derivative vaule* 2/(N-1) [conversion back to day units] /divided by fitted day value
 
     def MagnitudeAndAngle(self):
         NV=self.NormalizedVolume()

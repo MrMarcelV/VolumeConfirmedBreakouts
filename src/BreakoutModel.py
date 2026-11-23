@@ -3,11 +3,16 @@ import PolynomialMethods as pm
 import numpy as np
 import matplotlib.pyplot as plt
 
-class BreakoutTrainer:
+class BreakoutModel:
     def __init__(self):
         self.Breakouts = [] 
         self.LabelVector = [] #python list of labels for training
         self.FeatureArray = []
+        self.Tickers=[]
+        self.Opens=[]  #per day prices/dates aligned with Breakouts (first full window onward), used by the backtester
+        self.Closes=[]
+        self.Dates=[]
+        self.Exits=[]
         
     def LabelGenerator(self,Breakouts,ExitPoints,OpeningPrices,cost=0.003):
         """Function that generates vector array for judging breakout events for one stock and appends it to the compelete label vector"""
@@ -30,6 +35,28 @@ class BreakoutTrainer:
                 LabelVector[i]=SellPrice > PurchasePrice #+PurchasePrice*(1+cost) factor in some cost for broker fees etc
 
         self.LabelVector.extend(LabelVector)
+
+    def Standardize(self,percentile=99):
+        #cap the magnitude column (column 0) at the training percentile
+        #values above the cap are set to the cap, not removed, so the row stays in the data
+        self.MagCap=np.percentile(self.X[:,0],percentile) #save it, test data must use this same training cap
+        NumCapped=(self.X[:,0]>self.MagCap).sum()
+        self.X[:,0]=np.minimum(self.X[:,0],self.MagCap)
+        print(f"Magnitude cap {self.MagCap:.3f}, rows capped {NumCapped} of {self.X.shape[0]}")
+
+        #cap the derivative column (column 2) on both tails, slopes can be extreme in either direction
+        self.DerLow=np.percentile(self.X[:,2],100-percentile) #e.g. 1st percentile, save for test data
+        self.DerHigh=np.percentile(self.X[:,2],percentile)    #e.g. 99th percentile, save for test data
+        NumCappedDer=((self.X[:,2]<self.DerLow)|(self.X[:,2]>self.DerHigh)).sum()
+        self.X[:,2]=np.clip(self.X[:,2],self.DerLow,self.DerHigh)
+        print(f"Derivative caps [{self.DerLow:.5f}, {self.DerHigh:.5f}], rows capped {NumCappedDer} of {self.X.shape[0]}")
+
+        self.mu=self.X.mean(axis=0)
+        self.sigma=self.X.std(axis=0)
+        self.X=(self.X-self.mu)/self.sigma
+
+        
+
 
     def ArrayBuilder(self):
         """Takes python lists of appended breakouts and labels and changes their dims to be used by the regression system"""
