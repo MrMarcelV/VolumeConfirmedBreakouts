@@ -126,12 +126,43 @@ if __name__ == "__main__":
     Model.plot_history()
 
 
+#thresholds come from the TRAINING predictions so nothing about the test period influences them
+    #non-breakout rows are NaN, nanpercentile ignores them -> percentiles over training breakouts only
+    #the 75th percentile keeps the top 25% of breakouts, the 90th keeps the top 10%
+    TrainPredictions = Model.Predict(np.asarray(Model.FeatureArray, dtype=float)[:, 1:])
+    Thresholds={"Baseline":0.0, #every breakout passes = Cohen's unfiltered system
+                "Top25":np.nanpercentile(TrainPredictions,75),
+                "Top10":np.nanpercentile(TrainPredictions,90)}
+    print(f"Thresholds {Thresholds}")
+
+    #each test period is aggregated and backtested on its own (different markets, separate buy-and-hold)
     ScreenedTickers = root/"data"/"ScreenedTickersTest.csv"
-    DataPath1 = root/"data"/"raw"/"2020-2022"
-    DataPath2 = root/"data"/"raw"/"2024-2026" 
-    TestModel=BM.BreakoutModel()
-    DataAggregator(Model=TestModel,DataPath=DataPath1,TickerList=ScreenedTickers)
-    DataAggregator(Model=TestModel,DataPath=DataPath2,TickerList=ScreenedTickers)
+    TestPeriods = ["2020-2022","2024-2026"]
+    Summary=[]
+    for Period in TestPeriods:
+        TestModel=BM.BreakoutModel()
+        DataAggregator(Model=TestModel,DataPath=root/"data"/"raw"/Period,TickerList=ScreenedTickers)
+        #one prediction per day row, NaN on non-breakout days, already in day order for the backtester
+        Predictions = Model.Predict(np.asarray(TestModel.FeatureArray, dtype=float)[:, 1:])
+        print(f"{Period} Max Prediction {np.nanmax(Predictions)}")
+
+        BackTesting = BT.BackTester(Predictions,TestModel.Opens,TestModel.Closes,TestModel.Breakouts,
+                                    TestModel.Exits,TestModel.Tickers,TestModel.Dates)
+
+        for Label,t in Thresholds.items():
+            Results=BackTesting.ModelRun(t)
+            Output=pd.DataFrame(Results)
+            if not Output.empty:
+                Output["Days Held"]=Output["Days Held"].dt.days #timedelta -> plain number for Excel
+            Output.to_csv(root/"results"/f"Trades_{Period}_{Label}.csv",index=False)
+            Summary.append({"Period":Period,
+                            "Label":Label,
+                            "Threshold":t,
+                            "Finished Trades":len(Results),
+                            "Unfinished (excluded)":BackTesting.Unfinished})
+
+    pd.DataFrame(Summary).to_csv(root/"results"/"Summary.csv",index=False)
+
 
 
     #Stock.Visualizer(Dates,"MCHP")

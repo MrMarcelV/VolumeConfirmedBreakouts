@@ -14,21 +14,31 @@ class BreakoutModel:
         self.Dates=[]
         self.Exits=[]
         
-    def LabelGenerator(self,Breakouts,ExitPoints,OpeningPrices,cost=0.003):
+    def LabelGenerator(self,Breakouts,ExitPoints,OpeningPrices,Horizon=None):
         """Function that generates vector array for judging breakout events for one stock and appends it to the compelete label vector"""
         n=len(Breakouts)
         LabelVector=[np.nan]*n
         #Loop through breakout
         for i in range(0,n):
-            if not Breakouts[i]: #if breakout event happened search for next closest exit pt
-                continue
+            if Horizon:
+                if not Breakouts[i]: #if breakout event happened search for next closest exit pt
+                    continue
+                else:
+                    if (i+1+Horizon) >=n : #if exit point is last day no sell data for next day exclude
+                        continue                    
+                    SellPrice=OpeningPrices[i+1+Horizon]
+                PurchasePrice = OpeningPrices[i+1] #get entry price (next days open after breakout)
+                LabelVector[i]=SellPrice > PurchasePrice #+PurchasePrice*(1+cost) factor in some cost for broker fees etc
             else:
-                try: #if no exit point in data exclude from training labels
-                    ExitIndex=ExitPoints.index(True,i)
-                except ValueError:
+                if not Breakouts[i]: #if breakout event happened search for next closest exit pt
                     continue
-                if ExitIndex + 1 >=n : #if exit point is last day no sell data for next day exclude
-                    continue
+                else:
+                    try: #if no exit point in data exclude from training labels
+                        ExitIndex=ExitPoints.index(True,i) #sell on lower band cross
+                    except ValueError:
+                        continue
+                    if (ExitIndex) + 1 >=n : #if exit point is last day no sell data for next day exclude
+                        continue
 
                 PurchasePrice = OpeningPrices[i+1] #get entry price (next days open after breakout)
                 SellPrice=OpeningPrices[ExitIndex+1] #get exit price (next days open after closing event)
@@ -37,26 +47,42 @@ class BreakoutModel:
         self.LabelVector.extend(LabelVector)
 
     def Standardize(self,percentile=99):
-        #cap the magnitude column (column 0) at the training percentile
-        #values above the cap are set to the cap, not removed, so the row stays in the data
-        self.MagCap=np.percentile(self.X[:,0],percentile) #save it, test data must use this same training cap
-        NumCapped=(self.X[:,0]>self.MagCap).sum()
-        self.X[:,0]=np.minimum(self.X[:,0],self.MagCap)
-        print(f"Magnitude cap {self.MagCap:.3f}, rows capped {NumCapped} of {self.X.shape[0]}")
+        """TRAINING ONLY: learn the caps, mean and std from self.X, then apply them to self.X
+        the learned values are saved so test data can be transformed with the same numbers (see Transform)"""
+        #magnitude (column 0) capped on the top only, values above the cap are set to the cap, not removed
+        self.MagCap=np.percentile(self.X[:,0],percentile)
+        #derivative (column 2) capped on both tails, slopes can be extreme in either direction
+        self.DerLow=np.percentile(self.X[:,2],100-percentile) #e.g. 1st percentile
+        self.DerHigh=np.percentile(self.X[:,2],percentile)    #e.g. 99th percentile
 
-        #cap the derivative column (column 2) on both tails, slopes can be extreme in either direction
-        self.DerLow=np.percentile(self.X[:,2],100-percentile) #e.g. 1st percentile, save for test data
-        self.DerHigh=np.percentile(self.X[:,2],percentile)    #e.g. 99th percentile, save for test data
-        NumCappedDer=((self.X[:,2]<self.DerLow)|(self.X[:,2]>self.DerHigh)).sum()
-        self.X[:,2]=np.clip(self.X[:,2],self.DerLow,self.DerHigh)
-        print(f"Derivative caps [{self.DerLow:.5f}, {self.DerHigh:.5f}], rows capped {NumCappedDer} of {self.X.shape[0]}")
-
+        self.X=self.Cap(self.X)
+        #mean and std are computed AFTER capping so the outliers don't inflate them
         self.mu=self.X.mean(axis=0)
         self.sigma=self.X.std(axis=0)
         self.X=(self.X-self.mu)/self.sigma
 
-        
+    def Cap(self,X):
+        """Clip a feature array (columns: magnitude, angle, derivative) with the saved TRAINING caps
+        returns a new array, the input is not changed"""
+        X=np.array(X,dtype=float) #copy
+        NumCapped=(X[:,0]>self.MagCap).sum()
+        X[:,0]=np.minimum(X[:,0],self.MagCap)
+        NumCappedDer=((X[:,2]<self.DerLow)|(X[:,2]>self.DerHigh)).sum()
+        X[:,2]=np.clip(X[:,2],self.DerLow,self.DerHigh)
+        print(f"Magnitude cap {self.MagCap:.3f}, rows capped {NumCapped} of {X.shape[0]}")
+        print(f"Derivative caps [{self.DerLow:.5f}, {self.DerHigh:.5f}], rows capped {NumCappedDer} of {X.shape[0]}")
+        return X
 
+    def Transform(self,X):
+        """Apply the training caps, mean and std to any feature array"""
+        return (self.Cap(X)-self.mu)/self.sigma
+
+    def Predict(self,Features):
+        """Probability that a breakout trade is profitable, using the trained weights
+        Args:
+            Features: raw (not capped/standardized) array, columns magnitude, angle, derivative"""
+        Z=self.Transform(Features)@self.Weights+self.Bias
+        return 1/(1+np.exp(-Z))
 
     def ArrayBuilder(self):
         """Takes python lists of appended breakouts and labels and changes their dims to be used by the regression system"""
@@ -142,7 +168,7 @@ class BreakoutModel:
         print(f"Resulting Bias {self.Bias}")
         print(f"Number of epochs {step}")
 
-            
+  
         
     def plot_history(self, feature_names=("magnitude", "angle", "derivative"), title="Training history"):
         """Plot loss, gradient norm, weights/bias and accuracy from a training history dict."""
