@@ -27,11 +27,10 @@ class BackTester:
                 PositionOpen=False
                 LastTicker = self.Tickers[i]
 
-            #entry and exit both trade at the NEXT day's open, which must exist and belong to the same ticker
-            #if not (last day of a ticker or of all data) nothing can happen today, an open position stays open
-            if i+1>=n or self.Tickers[i+1]!=self.Tickers[i]:
+            if i+1>=n or self.Tickers[i+1]!=self.Tickers[i]: #check if ticker has changed or if on last day of ticker
                 continue
-
+            
+            #entry and exit both trade at next day's open
             if self.Breakouts[i] and self.Predictions[i] >= Threshold and (not PositionOpen):
                 EntryPrice=self.Opens[i+1]
                 PositionOpen =True

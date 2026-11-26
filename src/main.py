@@ -100,7 +100,6 @@ def DataAggregator(
             Model.Exits.extend(Exit)
 
             #strategy output starts at the first full window, not day 0
-            #offset = days skipped (window-1 for PolyBandStrategy), computed so any strategy lines up
             offset=n-len(breakout)
             Aligned=CompleteHistory.iloc[offset:]
             Model.Opens.extend(Aligned["open"].to_numpy())
@@ -126,9 +125,8 @@ if __name__ == "__main__":
     Model.plot_history()
 
 
-#thresholds come from the TRAINING predictions so nothing about the test period influences them
-    #non-breakout rows are NaN, nanpercentile ignores them -> percentiles over training breakouts only
-    #the 75th percentile keeps the top 25% of breakouts, the 90th keeps the top 10%
+#thresholds come from the training predictions so nothing about the test period influences them
+    #non-breakout rows are NaN, percentiles over training breakouts
     TrainPredictions = Model.Predict(np.asarray(Model.FeatureArray, dtype=float)[:, 1:])
     Thresholds={"Baseline":0.0, #every breakout passes = Cohen's unfiltered system
                 "Top25":np.nanpercentile(TrainPredictions,75),
@@ -144,8 +142,7 @@ if __name__ == "__main__":
         TestModel=BM.BreakoutModel()
         DataAggregator(Model=TestModel,DataPath=root/"data"/"raw"/Period,TickerList=ScreenedTickers)
 
-        #buy-and-hold benchmark per ticker: buy at the first open the strategy could trade (after the warm-up window)
-        #sell at the last close of the period, profit in dollars per share like the trade CSVs
+        #buy-and-hold benchmark per ticker: buy at the first open the strategy could trade sell at last close of period
         BuyHold=pd.DataFrame({"Ticker":TestModel.Tickers,"Open":TestModel.Opens,"Close":TestModel.Closes,"Date":TestModel.Dates})
         BuyHold=BuyHold.groupby("Ticker",sort=False).agg(EntryDate=("Date","first"),EntryPrice=("Open","first"),
                                                        ExitDate=("Date","last"),ExitPrice=("Close","last"))
