@@ -132,7 +132,8 @@ if __name__ == "__main__":
     TrainPredictions = Model.Predict(np.asarray(Model.FeatureArray, dtype=float)[:, 1:])
     Thresholds={"Baseline":0.0, #every breakout passes = Cohen's unfiltered system
                 "Top25":np.nanpercentile(TrainPredictions,75),
-                "Top10":np.nanpercentile(TrainPredictions,90)}
+                "Top10":np.nanpercentile(TrainPredictions,90),
+                "Above50":0.5}
     print(f"Thresholds {Thresholds}")
 
     #each test period is aggregated and backtested on its own (different markets, separate buy-and-hold)
@@ -142,6 +143,15 @@ if __name__ == "__main__":
     for Period in TestPeriods:
         TestModel=BM.BreakoutModel()
         DataAggregator(Model=TestModel,DataPath=root/"data"/"raw"/Period,TickerList=ScreenedTickers)
+
+        #buy-and-hold benchmark per ticker: buy at the first open the strategy could trade (after the warm-up window)
+        #sell at the last close of the period, profit in dollars per share like the trade CSVs
+        BuyHold=pd.DataFrame({"Ticker":TestModel.Tickers,"Open":TestModel.Opens,"Close":TestModel.Closes,"Date":TestModel.Dates})
+        BuyHold=BuyHold.groupby("Ticker",sort=False).agg(EntryDate=("Date","first"),EntryPrice=("Open","first"),
+                                                       ExitDate=("Date","last"),ExitPrice=("Close","last"))
+        BuyHold["Profit"]=BuyHold["ExitPrice"]-BuyHold["EntryPrice"]
+        BuyHold.to_csv(root/"results"/f"BuyAndHold_{Period}.csv")
+
         #one prediction per day row, NaN on non-breakout days, already in day order for the backtester
         Predictions = Model.Predict(np.asarray(TestModel.FeatureArray, dtype=float)[:, 1:])
         print(f"{Period} Max Prediction {np.nanmax(Predictions)}")

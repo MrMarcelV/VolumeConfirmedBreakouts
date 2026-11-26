@@ -166,6 +166,8 @@ class BreakoutModel:
             self.Bias=self.Bias-learningRate*gradient_b_mean #update bias
         print(f"Resulting Weights {self.Weights}")
         print(f"Resulting Bias {self.Bias}")
+        print(f"final loss{Mean_L}")
+        print(f"final Accuracy{accuracy}")
         print(f"Number of epochs {step}")
 
   
