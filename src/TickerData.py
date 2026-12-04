@@ -10,6 +10,9 @@ import time
 import csv
 
 logging.basicConfig(level=logging.INFO)
+#Downloading new ticker data requires a Schwab developer account (developer.schwab.com) with an approved app.
+#Point this at your own .env containing app_key, app_secret and callback for that app.
+#Not needed to reproduce the results, the downloaded data is already in data/raw.
 load_dotenv(r"C:\Users\mrmar\Secrets\.env")
 
 #get excel path and open workbook
@@ -45,7 +48,7 @@ with open(failpath,"a",newline="") as f:
             #convert datetime to readable human format
             df["date"]=pd.to_datetime(df["datetime"],unit="ms").dt.date
             #export data to csv per ticker
-            df.to_csv(root/"data"/"raw"/"2024-2026"/t,index=False)
+            df.to_csv(root/"data"/"raw"/"2024-2026"/f"{t}.csv",index=False)
             #print index incase script fails to not have to start over
             print(f"{indx}, {t}")
 

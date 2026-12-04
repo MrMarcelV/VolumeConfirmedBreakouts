@@ -59,7 +59,7 @@ class Poly:
         Der=[]
         for i in range(0,len(self.R)):
             Der.append(i*self.R[i])
-        return((np.array(Der).sum()*2/(self.Window-1))/ClosingPrice) #derivative vaule* 2/(N-1) [conversion back to day units] /divided by fitted day value
+        return((np.array(Der).sum()*2/(self.Window-1))/ClosingPrice) #derivative vaule* 2/(N-1) [conversion back to day units] /divided by closing price
 
     def MagnitudeAndAngle(self):
         NV=self.NormalizedVolume()
